@@ -22,7 +22,6 @@ import (
 	"github.com/cilium/cilium/operator/pkg/gateway-api/helpers"
 	"github.com/cilium/cilium/operator/pkg/gateway-api/helpers/testhelpers"
 	"github.com/cilium/cilium/operator/pkg/gateway-api/indexers"
-	"github.com/cilium/cilium/operator/pkg/gateway-api/resource"
 )
 
 func TestLoadLoadsOnlyReferencedServices(t *testing.T) {
@@ -166,17 +165,17 @@ func TestLoadLoadsOnlyReferencedServices(t *testing.T) {
 			unrelatedServiceImport,
 		).
 		WithIndex(&gatewayv1.HTTPRoute{}, indexers.GatewayHTTPRouteIndex, indexers.IndexHTTPRouteByGateway).
-		WithIndex(&gatewayv1.GRPCRoute{}, indexers.GatewayGRPCRouteIndex, indexers.IndexGRPCRouteByGateway).
-		WithIndex(&gatewayv1.TLSRoute{}, indexers.GatewayTLSRouteIndex, indexers.IndexTLSRouteByGateway).
 		Build()
 
-	loader := NewTranslationInputLoader(c, resource.NewGatewayRegistry(helpers.ResourceConfig{
-		IncludeServiceImports: true,
-	}).GetLoaders())
+	ctx := t.Context()
+	state := NewLoadState(gw, gwc, logger)
+	require.NoError(t, LoadHTTPRoutes(ctx, c, state))
+	require.NoError(t, LoadServiceImports(ctx, c, state))
+	require.NoError(t, LoadServices(ctx, c, state))
 
-	inputs, err := loader.Load(t.Context(), logger, gw, gwc)
-	require.NoError(t, err)
-
+	inputs := state.Inputs
+	require.Len(t, inputs.HTTPRoutes, 1)
+	require.Equal(t, client.ObjectKeyFromObject(httpRoute), client.ObjectKeyFromObject(&inputs.HTTPRoutes[0]))
 	require.Len(t, inputs.Services, 2)
 	require.Equal(t, []client.ObjectKey{
 		{Namespace: "default", Name: "backend-service"},
@@ -192,6 +191,7 @@ func serviceKeys(services []corev1.Service) []client.ObjectKey {
 	for _, svc := range services {
 		keys = append(keys, client.ObjectKeyFromObject(&svc))
 	}
+
 	return keys
 }
 
@@ -200,5 +200,6 @@ func serviceImportKeys(serviceImports []mcsapiv1beta1.ServiceImport) []client.Ob
 	for _, svcImport := range serviceImports {
 		keys = append(keys, client.ObjectKeyFromObject(&svcImport))
 	}
+
 	return keys
 }

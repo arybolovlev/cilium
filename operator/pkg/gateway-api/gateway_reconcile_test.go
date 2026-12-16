@@ -33,7 +33,6 @@ import (
 
 	"github.com/cilium/cilium/operator/pkg/gateway-api/helpers"
 	"github.com/cilium/cilium/operator/pkg/gateway-api/helpers/testhelpers"
-	"github.com/cilium/cilium/operator/pkg/gateway-api/loading"
 	"github.com/cilium/cilium/operator/pkg/gateway-api/resource"
 	"github.com/cilium/cilium/operator/pkg/model/translation"
 	gatewayApiTranslation "github.com/cilium/cilium/operator/pkg/model/translation/gateway-api"
@@ -500,7 +499,7 @@ func Test_Conformance(t *testing.T) {
 				client:                        c,
 				scheme:                        c.Scheme(),
 				translator:                    gatewayAPITranslator,
-				inputLoader:                   loading.NewTranslationInputLoader(c, resourceRegistry.GetLoaders()),
+				inputLoader:                   resource.NewTranslationInputLoader(c, resourceRegistry.GetLoaders()),
 				gatewayStatusManager:          NewGatewayStatusManager(c, logger, tt.nodeLabelSelector),
 				listenerStatusManager:         NewListenerStatusManager(c, logger, defaultControllerName, resourceConfig),
 				routeStatusManager:            NewRouteStatusManager(c, logger, defaultControllerName, resourceConfig, nil),
@@ -898,7 +897,7 @@ func Test_gatewayReconciler_Reconcile_GRPCRouteOrdering(t *testing.T) {
 		scheme:                        scheme,
 		logger:                        logger,
 		controllerName:                defaultControllerName,
-		inputLoader:                   loading.NewTranslationInputLoader(c, resourceRegistry.GetLoaders()),
+		inputLoader:                   resource.NewTranslationInputLoader(c, resourceRegistry.GetLoaders()),
 		translator:                    gatewayApiTranslation.NewTranslator(translation.NewCECTranslator(config), config),
 		gatewayStatusManager:          NewGatewayStatusManager(c, logger),
 		listenerStatusManager:         NewListenerStatusManager(c, logger, defaultControllerName, resourceConfig),
@@ -1036,7 +1035,7 @@ func Test_gatewayReconciler_Reconcile_cleansUpResourcesOnHandoff(t *testing.T) {
 			r := &gatewayReconciler{
 				client: c,
 				scheme: c.Scheme(),
-				inputLoader: loading.NewTranslationInputLoader(c, resource.NewGatewayRegistry(helpers.ResourceConfig{
+				inputLoader: resource.NewTranslationInputLoader(c, resource.NewGatewayRegistry(helpers.ResourceConfig{
 					IncludeTCPRoutes:      helpers.HasTCPRouteSupport(c.Scheme()),
 					IncludeUDPRoutes:      helpers.HasUDPRouteSupport(c.Scheme()),
 					IncludeServiceImports: helpers.HasServiceImportSupport(c.Scheme()),
@@ -1107,7 +1106,7 @@ func Test_gatewayReconciler_Reconcile_deletesOwnedCECWithoutListeners(t *testing
 	c := clientBuilder.Build()
 	r := &gatewayReconciler{
 		client:                        c,
-		inputLoader:                   loading.NewTranslationInputLoader(c, resourceRegistry.GetLoaders()),
+		inputLoader:                   resource.NewTranslationInputLoader(c, resourceRegistry.GetLoaders()),
 		gatewayStatusManager:          NewGatewayStatusManager(c, logger),
 		listenerStatusManager:         NewListenerStatusManager(c, logger, defaultControllerName, resourceConfig),
 		routeStatusManager:            NewRouteStatusManager(c, logger, defaultControllerName, resourceConfig, nil),

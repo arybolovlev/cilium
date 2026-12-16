@@ -18,7 +18,6 @@ import (
 
 	"github.com/cilium/cilium/operator/pkg/gateway-api/helpers"
 	"github.com/cilium/cilium/operator/pkg/gateway-api/helpers/testhelpers"
-	"github.com/cilium/cilium/operator/pkg/gateway-api/resource"
 )
 
 func fromPtr(f gatewayv1.FromNamespaces) *gatewayv1.FromNamespaces {
@@ -79,8 +78,7 @@ func Test_isListenerSetAllowed_noAllowedListeners(t *testing.T) {
 	ls := &gatewayv1.ListenerSet{
 		ObjectMeta: metav1.ObjectMeta{Namespace: "default"},
 	}
-	loader := TranslationInputLoader{}
-	assert.False(t, loader.isListenerSetAllowed(t.Context(), gw, ls, nil))
+	assert.False(t, isListenerSetAllowed(t.Context(), nil, gw, ls, nil))
 }
 
 func Test_isListenerSetAllowed_fromNone(t *testing.T) {
@@ -96,8 +94,7 @@ func Test_isListenerSetAllowed_fromNone(t *testing.T) {
 	ls := &gatewayv1.ListenerSet{
 		ObjectMeta: metav1.ObjectMeta{Namespace: "default"},
 	}
-	loader := TranslationInputLoader{}
-	assert.False(t, loader.isListenerSetAllowed(t.Context(), gw, ls, nil))
+	assert.False(t, isListenerSetAllowed(t.Context(), nil, gw, ls, nil))
 }
 
 func Test_isListenerSetAllowed_fromAll(t *testing.T) {
@@ -114,8 +111,7 @@ func Test_isListenerSetAllowed_fromAll(t *testing.T) {
 	ls := &gatewayv1.ListenerSet{
 		ObjectMeta: metav1.ObjectMeta{Namespace: "other-ns"},
 	}
-	loader := TranslationInputLoader{}
-	assert.True(t, loader.isListenerSetAllowed(t.Context(), gw, ls, nil))
+	assert.True(t, isListenerSetAllowed(t.Context(), nil, gw, ls, nil))
 }
 
 func Test_isListenerSetAllowed_fromSame(t *testing.T) {
@@ -134,16 +130,14 @@ func Test_isListenerSetAllowed_fromSame(t *testing.T) {
 		ls := &gatewayv1.ListenerSet{
 			ObjectMeta: metav1.ObjectMeta{Namespace: "gw-ns"},
 		}
-		loader := TranslationInputLoader{}
-		assert.True(t, loader.isListenerSetAllowed(t.Context(), gw, ls, nil))
+		assert.True(t, isListenerSetAllowed(t.Context(), nil, gw, ls, nil))
 	})
 
 	t.Run("different namespace rejected", func(t *testing.T) {
 		ls := &gatewayv1.ListenerSet{
 			ObjectMeta: metav1.ObjectMeta{Namespace: "other-ns"},
 		}
-		loader := TranslationInputLoader{}
-		assert.False(t, loader.isListenerSetAllowed(t.Context(), gw, ls, nil))
+		assert.False(t, isListenerSetAllowed(t.Context(), nil, gw, ls, nil))
 	})
 }
 
@@ -168,8 +162,7 @@ func Test_isListenerSetAllowed_fromSelector(t *testing.T) {
 			WithObjects(&corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: "infra-ns", Labels: map[string]string{"team": "infra"}}}).
 			Build()
 		ls := &gatewayv1.ListenerSet{ObjectMeta: metav1.ObjectMeta{Namespace: "infra-ns"}}
-		loader := NewTranslationInputLoader(c, resource.NewGatewayRegistry(helpers.ResourceConfig{}).GetLoaders())
-		assert.True(t, loader.isListenerSetAllowed(t.Context(), gw, ls, logger))
+		assert.True(t, isListenerSetAllowed(t.Context(), c, gw, ls, logger))
 	})
 
 	t.Run("non-matching label rejected", func(t *testing.T) {
@@ -178,7 +171,6 @@ func Test_isListenerSetAllowed_fromSelector(t *testing.T) {
 			WithObjects(&corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: "other-ns", Labels: map[string]string{"team": "platform"}}}).
 			Build()
 		ls := &gatewayv1.ListenerSet{ObjectMeta: metav1.ObjectMeta{Namespace: "other-ns"}}
-		loader := NewTranslationInputLoader(c, resource.NewGatewayRegistry(helpers.ResourceConfig{}).GetLoaders())
-		assert.False(t, loader.isListenerSetAllowed(t.Context(), gw, ls, logger))
+		assert.False(t, isListenerSetAllowed(t.Context(), c, gw, ls, logger))
 	})
 }
